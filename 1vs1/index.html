@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>window.open = function(){}; window.NOSW = true;</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1v1 Deathmatch</title>
+<meta name="description" content="Free browser 1v1 deathmatch FPS: peer-to-peer over WebRTC, no server, no install. Practice against a tactical bot or challenge a friend.">
+<meta name="author" content="ZRNGE">
+<link rel="canonical" href="https://zrnge.com/1vs1/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="1v1 Deathmatch">
+<meta property="og:description" content="Browser 1v1 FPS by ZRNGE. Peer-to-peer, no server, no install.">
+<meta property="og:url" content="https://zrnge.com/1vs1/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<!-- ============ LOADING SCREEN ============ -->
+<div id="loader">
+  <div class="ld-inner">
+    <canvas id="ld-logo" width="2048" height="512" aria-label="ZRNGE.COM/1VS1, developed by ZRNGE"></canvas>
+    <div class="ld-bar"><div id="ld-fill"></div></div>
+    <div class="ld-meta"><span id="ld-label">LOADING ENGINE</span><span id="ld-pct">0%</span></div>
+    <p id="ld-tip"></p>
+  </div>
+</div>
+<div id="game"></div>
+
+<!-- ============ HUD ============ -->
+<canvas id="afterimage"></canvas>
+<div id="flashout"></div>
+<div id="hud" class="hidden">
+  <div id="vignette"></div>
+  <div id="dmgdir"></div>
+  <div id="crosshair">
+    <i class="ch t"></i><i class="ch b"></i><i class="ch l"></i><i class="ch r"></i><i class="dot"></i>
+  </div>
+  <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+
+  <div id="score">
+    <div class="side you"><span class="lbl">YOU</span><span id="sc-you">0</span></div>
+    <div class="mid"><div id="timer">10:00</div><div id="limit">FIRST TO 15</div></div>
+    <div class="side enemy"><span id="sc-enemy">0</span><span class="lbl" id="enemy-name">ENEMY</span></div>
+  </div>
+
+  <canvas id="minimap" width="180" height="180"></canvas>
+  <div id="killfeed"></div>
+  <div id="netinfo"></div>
+
+  <div id="ammo">
+    <div id="wname">M4A1</div>
+    <div><span id="mag">30</span><span class="sep">/</span><span id="reserve">120</span></div>
+    <div id="hint"></div>
+  </div>
+  <div id="hpbar"><div id="hpfill"></div></div>
+  <div id="nades">
+    <div id="nade-frag" class="nade"><i class="ico frag"></i><b>1</b><span class="key">G</span></div>
+    <div id="nade-flash" class="nade"><i class="ico flash"></i><b>1</b><span class="key">F</span></div>
+    <div id="cook"></div>
+  </div>
+
+  <div id="center-msg"></div>
+  <div id="sub-msg"></div>
+  <div id="enemy-tag"></div>
+</div>
+
+<!-- ============ MENUS ============ -->
+<div id="menu" class="overlay">
+  <div class="panel">
+    <h1>1v1 <span>DEATHMATCH</span></h1>
+    <p class="tag">Peer-to-peer · no server · WebRTC</p>
+
+    <div id="step-home" class="step">
+      <label>Callsign <input id="name" maxlength="14" placeholder="Soldier"></label>
+      <div class="btns">
+        <button id="btn-host" class="primary">HOST MATCH</button>
+        <button id="btn-join">JOIN MATCH</button>
+        <button id="btn-practice" class="ghost">PRACTICE VS BOT</button>
+      </div>
+      <div class="settings">
+        <label>Mouse sensitivity <input id="sens" type="range" min="0.2" max="4" step="0.05"><span id="sens-v"></span></label>
+        <label title="Sensitivity while aiming down sights, as a percentage of your normal sensitivity">ADS sensitivity <input id="adssens" type="range" min="0.1" max="1.5" step="0.05"><span id="adssens-v"></span></label>
+        <label>Field of view <input id="fov" type="range" min="65" max="110" step="1"><span id="fov-v"></span></label>
+        <label>Volume <input id="vol" type="range" min="0" max="1" step="0.05"><span id="vol-v"></span></label>
+        <label>Graphics
+          <select id="gfx"><option value="high">High (shadows)</option><option value="low">Low</option></select>
+        </label>
+      </div>
+    </div>
+
+    <div id="step-host" class="step hidden">
+      <h2>1 · Send this code to your opponent</h2>
+      <textarea id="host-offer" readonly placeholder="Generating code…"></textarea>
+      <button id="copy-offer">COPY CODE</button>
+      <h2>2 · Paste their reply code</h2>
+      <textarea id="host-answer" placeholder="Paste reply code here"></textarea>
+      <div class="btns"><button id="btn-connect" class="primary">CONNECT</button><button class="back">BACK</button></div>
+    </div>
+
+    <div id="step-join" class="step hidden">
+      <h2>1 · Paste the host's code</h2>
+      <textarea id="join-offer" placeholder="Paste host code here"></textarea>
+      <button id="btn-gen-answer" class="primary">GENERATE REPLY</button>
+      <h2>2 · Send this reply back to the host</h2>
+      <textarea id="join-answer" readonly placeholder="Reply code appears here"></textarea>
+      <div class="btns"><button id="copy-answer">COPY REPLY</button><button class="back">BACK</button></div>
+    </div>
+
+    <div id="step-lobby" class="step hidden">
+      <h2>Connected</h2>
+      <p id="lobby-info"></p>
+      <div class="btns"><button id="btn-start" class="primary">START MATCH</button></div>
+      <p class="small" id="lobby-wait">Waiting for host to start…</p>
+    </div>
+
+    <p id="status"></p>
+    
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="panel small-panel">
+    <h2>PAUSED</h2>
+    <p id="pause-note">The match keeps running. Click to resume.</p>
+    <div class="btns"><button id="btn-resume" class="primary">RESUME</button><button id="btn-quit">LEAVE MATCH</button></div>
+    <div class="settings" id="pause-settings">
+      <label>Mouse sensitivity <input id="p-sens" type="range" min="0.2" max="4" step="0.05"><span id="p-sens-v"></span></label>
+      <label title="Sensitivity while aiming down sights, as a percentage of your normal sensitivity">ADS sensitivity <input id="p-adssens" type="range" min="0.1" max="1.5" step="0.05"><span id="p-adssens-v"></span></label>
+      <label>Field of view <input id="p-fov" type="range" min="65" max="110" step="1"><span id="p-fov-v"></span></label>
+      <label>Volume <input id="p-vol" type="range" min="0" max="1" step="0.05"><span id="p-vol-v"></span></label>
+    </div>
+    <div class="controls">
+      <b>WASD</b> move · <b>Shift</b> sprint · <b>Space</b> jump · <b>C</b> crouch<br>
+      <b>LMB</b> fire · <b>RMB</b> aim · <b>R</b> reload · <b>1 / 2 / Q / wheel</b> switch weapon<br>
+      <b>G</b> frag (hold to cook) · <b>F</b> flashbang · hold <b>RMB</b> while releasing to lob underhand
+    </div>
+  </div>
+</div>
+
+<div id="end" class="overlay hidden">
+  <div class="panel small-panel">
+    <h1 id="end-title">VICTORY</h1>
+    <p id="end-score"></p>
+    <div class="btns"><button id="btn-rematch" class="primary">REMATCH</button><button id="btn-menu">MAIN MENU</button></div>
+    <p class="small" id="end-wait"></p>
+  </div>
+</div>
+
+<div id="click-start" class="overlay hidden"><div class="panel small-panel"><h2>CLICK TO PLAY</h2></div></div>
+
+<script type="module" src="js/loader.js"></script>
+<script type="module" src="js/main.js" onerror="window.__loader && window.__loader.fail('Could not download the game files. Check your connection and refresh the page.')"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Snow Rider 3D</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+    <style>
+        html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #0d1b2a; }
+        .webgl-content, #gameContainer, canvas { width: 100% !important; height: 100% !important; }
+    </style>
+    <script>
+        (function () {
+            window.open = function () { return null; };
+            var BLOCKED = /(cloud\.unity3d\.com|gamedistribution\.com|google-analytics|googletagmanager|doubleclick|googlesyndication|imasdk\.googleapis\.com)/i;
+            function isBlocked(u) { return typeof u === 'string' && BLOCKED.test(u); }
+
+            var origOpen = XMLHttpRequest.prototype.open;
+            var origSend = XMLHttpRequest.prototype.send;
+            var origSetHeader = XMLHttpRequest.prototype.setRequestHeader;
+            XMLHttpRequest.prototype.open = function (m, url) {
+                this._blocked = isBlocked(String(url || ''));
+                if (this._blocked) return;
+                return origOpen.apply(this, arguments);
+            };
+            XMLHttpRequest.prototype.setRequestHeader = function () {
+                if (this._blocked) return;
+                return origSetHeader.apply(this, arguments);
+            };
+            XMLHttpRequest.prototype.send = function () {
+                if (this._blocked) {
+                    try {
+                        Object.defineProperty(this, 'readyState', { value: 4 });
+                        Object.defineProperty(this, 'status', { value: 200 });
+                        Object.defineProperty(this, 'responseText', { value: '{}' });
+                        if (typeof this.onreadystatechange === 'function') this.onreadystatechange();
+                        if (typeof this.onload === 'function') this.onload();
+                    } catch (e) {}
+                    return;
+                }
+                return origSend.apply(this, arguments);
+            };
+            if (window.fetch) {
+                var origFetch = window.fetch;
+                window.fetch = function (input) {
+                    var u = typeof input === 'string' ? input : (input && input.url) || '';
+                    if (isBlocked(u)) {
+                        return Promise.resolve(new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+                    }
+                    return origFetch.apply(this, arguments);
+                };
+            }
+            if (navigator.sendBeacon) {
+                var origBeacon = navigator.sendBeacon.bind(navigator);
+                navigator.sendBeacon = function (u) {
+                    if (isBlocked(String(u || ''))) return true;
+                    return origBeacon.apply(navigator, arguments);
+                };
+            }
+            var origAppend = Node.prototype.appendChild;
+            Node.prototype.appendChild = function (node) {
+                if (node && node.tagName === 'SCRIPT' && isBlocked(node.src || '')) return node;
+                return origAppend.apply(this, arguments);
+            };
+            var origInsert = Node.prototype.insertBefore;
+            Node.prototype.insertBefore = function (node, ref) {
+                if (node && node.tagName === 'SCRIPT' && isBlocked(node.src || '')) return node;
+                return origInsert.apply(this, arguments);
+            };
+        })();
+    </script>
+    <script src="TemplateData/UnityProgress.js"></script>
+    <script src="Build/UnityLoader.js"></script>
+    <script>
+        var gameInstance = UnityLoader.instantiate("gameContainer", "Build/SnowRider3D-gd-1.json", {
+            onProgress: UnityProgress,
+            Module: {
+                onRuntimeInitialized: function () {
+                    UnityProgress(gameInstance, "complete");
+                }
+            }
+        });
+    </script>
+</head>
+<body>
+    <div class="webgl-content" style="position: absolute; width: 100%; height: 100%;">
+        <div id="gameContainer" style="width: 100%; height: 100%; margin: auto;"></div>
+    </div>
+</body>
+</html>

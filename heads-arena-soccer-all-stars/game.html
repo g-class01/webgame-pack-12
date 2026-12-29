@@ -1,0 +1,41 @@
+<!--
+PokiGameFramework
+Poki's HTML5 Game Framework
+Copyright (c) 2018 Poki.com
+-->
+<!DOCTYPE HTML>
+<html>
+<head>
+<script>
+(function() {
+    function dummyBreak(fn) {
+        if (typeof fn === 'function') fn();
+        return Promise.resolve(true);
+    }
+    window.commercialBreak = window.commercialBreak || dummyBreak;
+    window.rewardedBreak = window.rewardedBreak || dummyBreak;
+    try {
+        if (window.parent && window.parent !== window) {
+            window.parent.commercialBreak = window.parent.commercialBreak || dummyBreak;
+            window.parent.rewardedBreak = window.parent.rewardedBreak || dummyBreak;
+        }
+        if (window.top && window.top !== window) {
+            window.top.commercialBreak = window.top.commercialBreak || dummyBreak;
+            window.top.rewardedBreak = window.top.rewardedBreak || dummyBreak;
+        }
+    } catch(e) {}
+})();
+</script>
+  <script>window.open = function () {}; window.NOSW = true;</script>
+<script src="poki-sdk.js"></script>
+
+	<script type="text/javascript" src="phaser.min.js"></script>
+	<link rel="stylesheet" href="style.css" />
+	<script type="text/javascript" src="game.compiled.js"></script>
+	
+	<style></style>
+</head>
+<body>
+
+</body>
+</html>
